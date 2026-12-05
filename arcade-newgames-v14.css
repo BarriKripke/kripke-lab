@@ -1,0 +1,27 @@
+/* Kripke Games V14: softer polished styling for the two newest arcade games. */
+body[data-theme="bubble-pop"] .play-panel,body[data-theme="signal-code"] .play-panel{background:linear-gradient(145deg,#172e42,#101b2c 60%,#1d263b);border:1px solid #477281;box-shadow:0 12px 35px #06142155,inset 0 1px #ffffff16}
+body[data-theme="bubble-pop"] .game-metrics>div,body[data-theme="signal-code"] .game-metrics>div{background:linear-gradient(160deg,#203b4f,#15283b);border:1px solid #476977;border-radius:14px}
+body[data-theme="bubble-pop"] .game-metrics strong,body[data-theme="signal-code"] .game-metrics strong{color:#f4e3b2}
+body[data-theme="bubble-pop"] .game-message,body[data-theme="signal-code"] .game-message{background:#1a3b4b;border-left:3px solid #e8c486;color:#e6f4f2}
+#bubble-board{width:100%;max-width:560px;height:auto;display:block;margin:10px auto 0;border-radius:23px;border:2px solid #678e93;box-shadow:inset 0 0 18px #041827,0 12px 34px #07111d66;touch-action:manipulation;cursor:crosshair}
+.bubble-time-track{height:9px;overflow:hidden;border-radius:100px;border:1px solid #55798b;background:#0e2132;margin:16px 0 10px}.bubble-time-fill{width:100%;height:100%;border-radius:100px;background:linear-gradient(90deg,#63b7c8,#e6ce91);transition:width .20s linear}.bubble-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.81rem;color:#d0dee1;margin-bottom:12px}.bubble-legend>span{display:inline-flex;align-items:center;gap:7px}.bubble-dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #fff9}.bubble-gold{background:#e6bf77}.bubble-shadow{background:#53637e}
+.signal-console{position:relative;background:linear-gradient(160deg,#213b4d,#10273b);border:1px solid #557b8b;border-radius:28px;padding:clamp(12px,3vw,24px);max-width:615px;margin:12px auto;box-shadow:inset 0 1px #ffffff2a,0 16px 26px #050f1e55;isolation:isolate}
+.signal-console:before{content:"";position:absolute;inset:8px;pointer-events:none;border:1px solid #ffffff0f;border-radius:22px}
+.signal-console-head,.signal-console-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#b9d1db;font-size:.71rem;font-weight:650;letter-spacing:.07em;padding:3px 4px 11px}
+.signal-console-brand{color:#8eccc4}.signal-step{font-size:.76rem;letter-spacing:0;color:#e8d49f;text-align:right}.signal-console-footer{padding:16px 4px 2px;color:#9eb9c4}.signal-lamp{width:7px;height:7px;margin-left:auto;border-radius:100%;background:#79baac;box-shadow:0 0 0 3px #79baac22}
+.signal-sequence{min-height:31px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;padding:6px 0 14px}.signal-light{width:23px;height:8px;border-radius:40px;border:1px solid #7e9cad52;background:#39566a}.signal-light.seen{background:#d9ca91;border-color:#f4e5ac;box-shadow:0 0 5px #d9ca9140}.signal-light.pending{background:#7598a69e}
+body[data-theme="signal-code"] .signal-grid{max-width:none;gap:12px;margin:0}
+body[data-theme="signal-code"] .signal-pad{min-height:125px;aspect-ratio:1.04;border-radius:20px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;border:1px solid #ffffff52;box-shadow:0 4px 0 #071626,inset 0 1px #ffffff4a;transform:translateY(0);transition:filter .10s,box-shadow .10s,transform .10s;touch-action:manipulation}
+.signal-pad:before{content:"";position:absolute;inset:12px 16px;border:1px solid #ffffff39;border-radius:15px;pointer-events:none}
+.signal-pad:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,#ffffff22,transparent 58%,#07111d31);pointer-events:none}
+.signal-pad .signal-glyph{display:block;color:#fffc;font-size:clamp(2.35rem,8vw,4.2rem);font-weight:750;line-height:1;text-shadow:0 2px 6px #0e233348}
+.signal-pad .signal-caption{display:block;color:#fff9;font-size:clamp(.65rem,1.8vw,.9rem);font-weight:750;letter-spacing:.10em}
+.signal-pad .signal-key{position:absolute;top:11px;left:15px;color:#fff9;font-size:.75rem;font-weight:800;letter-spacing:.04em}
+body[data-theme="signal-code"] .pad-red{background:linear-gradient(158deg,#b77d82,#8d4a65 75%,#743955)}
+body[data-theme="signal-code"] .pad-yellow{background:linear-gradient(158deg,#d9ba84,#ac7b43 75%,#815a38)}
+body[data-theme="signal-code"] .pad-green{background:linear-gradient(158deg,#7fb5a1,#3d817b 75%,#265863)}
+body[data-theme="signal-code"] .pad-blue{background:linear-gradient(158deg,#83abd2,#426d9e 75%,#315480)}
+body[data-theme="signal-code"] .signal-pad.active{transform:translateY(3px);filter:brightness(1.48) saturate(1.2);box-shadow:0 1px 0 #071626,inset 0 0 0 3px #ffffffc6,0 0 17px #e6ffff80}
+body[data-theme="signal-code"] .signal-pad:focus-visible{outline:3px solid #ebd69f;outline-offset:3px}
+@media (max-width:600px){.signal-console{border-radius:19px;padding:12px}.signal-console-head,.signal-console-footer{font-size:.59rem}.signal-step{font-size:.62rem}.signal-sequence{padding:5px 0 11px}.signal-light{width:17px}.signal-grid{gap:9px!important}body[data-theme="signal-code"] .signal-pad{min-height:110px;border-radius:16px}.signal-pad:before{inset:9px 10px}.signal-pad .signal-key{top:9px;left:10px}.signal-pad .signal-glyph{font-size:clamp(2.45rem,9vw,3.8rem)}}
+@media(prefers-reduced-motion:reduce){body[data-theme="signal-code"] .signal-pad,.bubble-time-fill{transition:none}}

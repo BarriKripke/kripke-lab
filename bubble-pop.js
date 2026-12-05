@@ -30,11 +30,17 @@
       speed:55+Math.random()*70+(ROUND_SECONDS-timeLeft)*1.3, wob:Math.random()*Math.PI*2, born:0};
   }
   function spark(b){for(let j=0;j<20;j++){const a=j*Math.PI/10, speed=70+Math.random()*110;particles.push({x:b.x,y:b.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,ttl:.55,max:.55,c:b.type==='dark'?'#ff8daa':b.type==='bonus'?'#ffe9a7':b.c1});}}
-  function pop(x,y){
+  function pop(x,y,isTouch=false){
     if(!running||paused)return;
+    // Select nearest visible bubble, not just its exact mathematical circle.
+    // Touch needs an enlarged target and nearest-hit selection for overlapping sprites.
+    let picked=-1,nearest=Infinity;
     for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i], dx=x-b.x,dy=y-b.y;
-      if(dx*dx+dy*dy>b.r*b.r)continue;
-      bubbles.splice(i,1);spark(b);
+      const tolerance=isTouch?18:11;const effectiveRadius=b.r+tolerance;
+      const ratio=(dx*dx+dy*dy)/(effectiveRadius*effectiveRadius);
+      if(ratio<=1&&ratio<nearest){nearest=ratio;picked=i;}
+    }
+    if(picked>=0){const b=bubbles.splice(picked,1)[0];spark(b);
       if(b.type==='dark'){score=Math.max(0,score-20);streak=0;text('Осторожно! Тёмный пузырь: −20 очков.');}
       else{
         streak++;
@@ -44,14 +50,20 @@
         else text('Попадание! +'+gained+' очков. Комбо растёт!');
       }
       if(score>best){best=score;Arcade.save(BEST_KEY,best);Arcade.track('bubble-pop','best',best);bestEl.textContent=String(best);}
-      updateMetrics();return;
+      updateMetrics();return true;
     }
-    streak=0;updateMetrics();
+    // Empty taps do not silently reset the combo.
+    text('Чуть мимо! Нажми ближе к центру пузыря.');return false;
   }
   canvas.addEventListener('pointerdown',e=>{
+    if(e.cancelable)e.preventDefault();
     const rect=canvas.getBoundingClientRect();
-    pop((e.clientX-rect.left)*SIZE/rect.width,(e.clientY-rect.top)*SIZE/rect.height);
-  });
+    if(!rect.width||!rect.height)return;
+    // Use independent X/Y scales: some browsers apply max-height to replaced elements.
+    const x=(e.clientX-rect.left)*SIZE/rect.width;
+    const y=(e.clientY-rect.top)*SIZE/rect.height;
+    pop(x,y,e.pointerType==='touch'||e.pointerType==='pen');
+  },{passive:false});
   function start(){
     cancelAnimationFrame(frameId);bubbles=[];particles=[];running=true;paused=false;
     last=0;spawnAcc=0;score=0;streak=0;timeLeft=ROUND_SECONDS;

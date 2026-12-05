@@ -9,16 +9,17 @@
   const nickname=$('match3-nickname'),consent=$('match3-public-consent'),leaderList=$('match3-leader-list'),leaderStatus=$('match3-leader-status');
   const endpoint=(window.KRIPKE_LEADERBOARD_ENDPOINT||'').trim().replace(/\/$/,'');
   const N=Core.SIZE, CELL=68, LEFT=42,TOP=41, bestKey='match3.best', saveKey='match3.save';
+  const atlas=new Image();let atlasReady=false;atlas.onload=()=>{atlasReady=true;render()};atlas.src='match3-gems.webp';
   const colors=[['#efb1bf','#c45e79','#74344c'],['#afe1c4','#4ba987','#275d4b'],['#b1ceef','#5c91c5','#314e78'],['#ffe2a6','#daa45a','#865a30'],['#d7c5ed','#a282ce','#5e4788'],['#b6e0e0','#5caeb5','#326e78']];
   let best=Number(Arcade.get(bestKey,0))||0, state, events=[],session=null,started=0, selected=-1, hint=[],hints=2,particles=[],painting=false,down=null,submitting=false;
   const shown = (id,t)=>$(id).textContent=t;
   bestEl.textContent=String(best);
   function seed(){const v=new Uint32Array(1);crypto.getRandomValues(v);return v[0]}
   function load(){const saved=Arcade.get(saveKey,null);if(saved&&saved.seed!==undefined&&Array.isArray(saved.events)){
-    const restored=Core.replay(saved.seed,saved.events);if(restored){state=restored;events=saved.events;session=saved.session||null;started=Number(saved.started)||Date.now();return}}
+    const restored=Core.replay(saved.seed,saved.events);if(restored){state=restored;events=saved.events;session=saved.engine==='v15'?(saved.session||null):null;started=Number(saved.started)||Date.now();return}}
     state=Core.newGame(seed());events=[];session=null;started=Date.now();
   }
-  function save(){Arcade.save(saveKey,{seed:state.seed,events,session,started})}
+  function save(){Arcade.save(saveKey,{seed:state.seed,events,session,started,engine:'v15'})}
   function setStatus(s){message.textContent=s}
   function metrics(){const goal=Core.LEVELS[state.level-1].target;shown('match3-score',state.score.toLocaleString('ru-RU'));shown('match3-moves',state.movesLeft);shown('match3-level',`${state.level} / ${Core.LEVELS.length}`);shown('match3-target',`${state.stageScore.toLocaleString('ru-RU')} / ${goal.toLocaleString('ru-RU')}`);barEl.style.width=Math.max(0,Math.min(100,100*state.stageScore/goal))+'%';bestEl.textContent=best.toLocaleString('ru-RU');hintBtn.textContent=`Подсказка (${hints})`;hintBtn.disabled=state.status!=='playing'||hints<=0}
   function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
@@ -72,15 +73,17 @@
   }
   function render(){if(!state)return;backdrop();for(let y=0;y<N;y++)for(let x=0;x<N;x++){
       const i=y*N+x,cx=LEFT+x*CELL+CELL/2,cy=TOP+y*CELL+CELL/2;
-      rounded(cx-31,cy-31,62,62,10);
-      ctx.fillStyle=(x+y)%2===0?'#1d3043':'#203448';ctx.fill();
-      ctx.strokeStyle='#ffffff12';ctx.lineWidth=1;ctx.stroke();
-      if(hint.includes(i)||selected===i){
-        rounded(cx-30,cy-30,60,60,10);
-        ctx.fillStyle=selected===i?'rgba(181,215,217,.16)':'rgba(235,197,135,.13)';ctx.fill();
-        ctx.strokeStyle=selected===i?'#b8dce2':'#dfbb7e';ctx.lineWidth=2.3;ctx.stroke();
+      const special=state.specials?.[i];
+      if(atlasReady){
+        let sprite=special==='rainbow'?6:(special==='row'||special==='col')?7:state.board[i];
+        ctx.save();if(special==='col'){ctx.translate(cx,cy);ctx.rotate(Math.PI/2);ctx.drawImage(atlas,sprite*92,0,92,92,-31,-31,62,62)}
+        else ctx.drawImage(atlas,sprite*92,0,92,92,cx-31,cy-31,62,62);ctx.restore();
+      }else{
+        rounded(cx-31,cy-31,62,62,10);ctx.fillStyle=(x+y)%2===0?'#1d3043':'#203448';ctx.fill();
+        ctx.strokeStyle='#ffffff12';ctx.lineWidth=1;ctx.stroke();gem(cx,cy,state.board[i]);
+        if(special){ctx.fillStyle='#ffeca5';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 30px system-ui';ctx.fillText(special==='rainbow'?'✦':special==='col'?'↕':'↔',cx,cy)}
       }
-      gem(cx,cy,state.board[i]);
+      if(hint.includes(i)||selected===i){rounded(cx-31,cy-31,62,62,10);ctx.fillStyle=selected===i?'#69f7ff24':'#f9d79324';ctx.fill();ctx.strokeStyle=selected===i?'#89e9f4':'#e9c983';ctx.lineWidth=3;ctx.stroke();}
     }
     for(const p of particles){ctx.globalAlpha=Math.max(0,p.life)*.6;ctx.fillStyle=p.color;
       ctx.beginPath();ctx.arc(p.x,p.y,p.r*.65,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
@@ -98,10 +101,12 @@
     if(!result.ok){setStatus(result.reason==='no-match'?'Нужна комбинация минимум из трёх одинаковых.':'Выбирай соседние камни.');render();return}
     events.push([a,b]);hints=Math.min(hints,2);const changed=[];for(let i=0;i<N*N;i++)if(oldBoard[i]!==state.board[i])changed.push(i);
     spawnBurst(changed.length?changed:[a,b]);const casc=result.cascades>1?` · Каскад x${result.cascades}`:'';
+    const born=result.bonuses?.filter(x=>x.kind==='created')||[],used=result.bonuses?.filter(x=>x.kind==='activated')||[];
+    const bonusMessage=born.some(x=>x.type==='rainbow')?' · ✦ Радужный кристалл!':born.length?' · ⚡ Линейный кристалл!':used.length?' · Бонус сработал!':'';
     if(state.status==='cleared'){Arcade.track('match3','complete');setStatus(`Уровень ${state.level} пройден! +${result.gained} очков${casc}`)}
     else if(state.status==='won'){Arcade.track('match3','win');setStatus(`Победа! Все три уровня пройдены, общий счёт — ${state.score}.`)}
     else if(state.status==='lost'){setStatus('Ходы закончились. Начни новую партию!')}
-    else setStatus(`Отлично! +${result.gained} очков${casc}${state.reshuffled?' · Поле перемешано':''}`);
+    else setStatus(`Отлично! +${result.gained} очков${casc}${bonusMessage}${state.reshuffled?' · Поле перемешано':''}`);
     after();animate();}
   function cellOf(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*560/r.width,y=(e.clientY-r.top)*560/r.height;const col=Math.floor((x-LEFT)/CELL),row=Math.floor((y-TOP)/CELL);if(col<0||row<0||col>=N||row>=N)return -1;return row*N+col}
   canvas.addEventListener('pointerdown', e=>{if(state.status!=='playing')return;down={idx:cellOf(e),x:e.clientX,y:e.clientY};if(down.idx>=0)canvas.setPointerCapture?.(e.pointerId)});
@@ -115,8 +120,8 @@
   async function newGame(){newBtn.disabled=true;submitting=false;submitStatus.textContent='';submitArea.hidden=true;overlay.hidden=true;leaderStatus.textContent=endpoint?'Загрузка общего рейтинга...':'Общий рейтинг не подключён. Личный рекорд хранится в браузере.';
     let inputSeed=seed(),proof=null;
     if(endpoint){try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'start'}),signal:AbortSignal.timeout(6000)});if(!response.ok)throw Error('server unavailable');const data=await response.json();if(!Number.isInteger(data.seed)||!data.session)throw Error('invalid session');inputSeed=data.seed;proof=data.session}catch{leaderStatus.textContent='Общий рейтинг временно недоступен. Игра остаётся доступной, но результат будет только локальным.'}}
-    state=Core.newGame(inputSeed);events=[];session=proof;started=Date.now();selected=-1;hint=[];hints=2;particles=[];Arcade.track('match3','play');setStatus('Начинай! Найди три одинаковых кристалла в ряд.');after();newBtn.disabled=false;}
-  function hintMove(){if(state.status!=='playing'||hints<=0)return;const m=Core.legal(state.board);if(!m)return;hints--;hint=m;setStatus('Подсветил возможный ход. Выбирай эти два камня!');metrics();render()}
+    state=Core.newGame(inputSeed);events=[];session=proof;started=Date.now();selected=-1;hint=[];hints=2;particles=[];Arcade.track('match3','play');setStatus('Собери 4 в ряд для бонуса-линии или 5 в ряд для радужного кристалла!');after();newBtn.disabled=false;}
+  function hintMove(){if(state.status!=='playing'||hints<=0)return;let m=Core.legal(state.board);if(!m&&state.specials){let i=state.specials.findIndex(Boolean);if(i>=0)m=[i,i%N===N-1?i-1:i+1]}if(!m)return;hints--;hint=m;setStatus('Подсветил возможный ход. Выбирай эти два камня!');metrics();render()}
   newBtn.onclick=()=>newGame();hintBtn.onclick=hintMove;nextBtn.onclick=transition;
   $('match3-refresh').onclick=refreshLeaders;
   function leaderRow(rank,row){const el=document.createElement('div');el.className='match3-leader-row';const a=document.createElement('span');a.textContent=rank+'.';const b=document.createElement('strong');b.textContent=row.nickname;const c=document.createElement('span');c.textContent=Number(row.score).toLocaleString('ru-RU');el.append(a,b,c);return el}
